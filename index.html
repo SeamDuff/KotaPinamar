@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOTA Club de Mar — Reservas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sand: #EDE7DA;
+    --sand-dark: #DDD5C4;
+    --sand-deep: #C4B8A6;
+    --brown: #3C2A1A;
+    --brown-mid: #6B4E35;
+    --text: #2C1F12;
+    --text-mid: #7A6A58;
+    --text-light: #A89880;
+    --avail-fill: #D4EDD9;
+    --avail-stroke: #4A9B6F;
+    --avail-text: #1B5E20;
+    --held-fill: #FFF3CD;
+    --held-stroke: #C49A3C;
+    --held-text: #7A5C10;
+    --taken-fill: #FFCDD2;
+    --taken-stroke: #B85450;
+    --taken-text: #7A2020;
+    --sea: #A8C8DC;
+    --white: #FAF8F4;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--sand); color: var(--text); min-height: 100vh; }
+
+  /* ── HEADER ─────────────────────────────────────────────────── */
+  header {
+    background: var(--white);
+    border-bottom: 1px solid var(--sand-deep);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; flex-direction: column; line-height: 1; }
+  .logo-sup { font-family: 'Cormorant Garamond', serif; font-size: 9px; letter-spacing: 4px; color: var(--text-light); text-transform: uppercase; }
+  .logo-main { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 600; color: var(--brown); letter-spacing: 2px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .admin-link { font-size: 12px; color: var(--text-light); cursor: pointer; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--sand-deep); transition: all 0.2s; text-decoration: none; }
+  .admin-link:hover { background: var(--sand); color: var(--text-mid); }
+  .season-badge { font-size: 11px; color: var(--text-light); letter-spacing: 1px; }
+
+  /* ── HERO ────────────────────────────────────────────────────── */
+  .hero {
+    background: var(--white);
+    padding: 2rem 2rem 1.5rem;
+    border-bottom: 1px solid var(--sand-dark);
+  }
+  .hero h1 { font-family: 'Cormorant Garamond', serif; font-size: clamp(28px,5vw,48px); font-weight: 400; color: var(--brown); line-height: 1.1; margin-bottom: 6px; }
+  .hero p { font-size: 14px; color: var(--text-mid); max-width: 500px; line-height: 1.6; }
+
+  /* ── CONTROLS ────────────────────────────────────────────────── */
+  .controls {
+    background: var(--white);
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--sand-dark);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .controls-label { font-size: 11px; color: var(--text-light); letter-spacing: 1px; text-transform: uppercase; }
+  .period-group { display: flex; gap: 4px; background: var(--sand); border-radius: 20px; padding: 3px; }
+  .period-btn {
+    padding: 6px 14px; border-radius: 16px; border: none;
+    background: transparent; color: var(--text-mid); font-size: 13px;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s;
+  }
+  .period-btn.active { background: var(--brown); color: #F5EDD8; }
+  .period-btn:hover:not(.active) { background: var(--sand-dark); }
+  .date-input {
+    padding: 7px 14px; border-radius: 20px;
+    border: 1px solid var(--sand-deep); background: var(--white);
+    color: var(--text); font-size: 13px; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; outline: none;
+  }
+  .date-input:focus { border-color: var(--brown); }
+  .legend { display: flex; gap: 14px; margin-left: auto; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-mid); }
+  .ldot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* ── LAYOUT ──────────────────────────────────────────────────── */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 0;
+    min-height: calc(100vh - 200px);
+  }
+  .map-section { padding: 1.5rem 2rem; overflow-x: auto; }
+  .sidebar {
+    border-left: 1px solid var(--sand-dark);
+    background: var(--white);
+    padding: 1.5rem;
+    position: sticky; top: 64px;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+  }
+
+  /* ── MAP SVG ─────────────────────────────────────────────────── */
+  .map-container {
+    background: var(--white);
+    border-radius: var(--radius);
+    border: 1px solid var(--sand-dark);
+    overflow: hidden;
+    min-width: 700px;
+  }
+  #beachMap { display: block; width: 100%; cursor: default; }
+  .spot-group { cursor: pointer; }
+  .spot-group:hover .spot-rect, .spot-group:hover .spot-ellipse { filter: brightness(0.93); }
+
+  /* ── SIDEBAR PANEL ───────────────────────────────────────────── */
+  .panel-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 200px; text-align: center; color: var(--text-light); gap: 8px;
+  }
+  .panel-empty-icon { font-size: 32px; }
+  .panel-empty-text { font-size: 13px; line-height: 1.6; }
+  .panel-content { display: none; }
+  .panel-type-badge {
+    display: inline-block; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 20px; margin-bottom: 8px;
+    background: var(--sand); color: var(--text-mid);
+  }
+  .panel-title { font-family: 'Cormorant Garamond', serif; font-size: 26px; color: var(--brown); margin-bottom: 2px; }
+  .panel-cap { font-size: 12px; color: var(--text-light); margin-bottom: 14px; }
+  .panel-divider { border: none; border-top: 1px solid var(--sand-dark); margin: 12px 0; }
+  .panel-section-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-light); margin-bottom: 8px; }
+  .includes-list { list-style: none; font-size: 12px; color: var(--text-mid); line-height: 1.9; }
+  .includes-list li::before { content: "+  "; color: var(--avail-stroke); }
+  .price-block { background: var(--sand); border-radius: var(--radius-sm); padding: 14px; margin: 12px 0; }
+  .price-period { font-size: 11px; color: var(--text-light); margin-bottom: 4px; }
+  .price-total { font-family: 'Cormorant Garamond', serif; font-size: 32px; color: var(--brown); line-height: 1; }
+  .price-adelanto { font-size: 12px; color: var(--text-mid); margin-top: 6px; }
+  .price-adelanto strong { color: var(--avail-text); }
+  .status-badge {
+    display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 20px; margin-bottom: 14px;
+  }
+  .reserve-btn {
+    width: 100%; padding: 13px; background: var(--brown); color: #F5EDD8;
+    border: none; border-radius: var(--radius-sm); font-size: 14px; font-family: 'DM Sans', sans-serif;
+    font-weight: 500; cursor: pointer; transition: opacity 0.2s; margin-top: 4px;
+  }
+  .reserve-btn:hover:not(:disabled) { opacity: 0.85; }
+  .reserve-btn:disabled { opacity: 0.35; cursor: default; }
+  .visa-note { font-size: 10px; color: var(--text-light); text-align: center; margin-top: 8px; line-height: 1.5; }
+
+  /* ── MODAL ───────────────────────────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(44,31,18,0.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; padding: 1rem;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--white); border-radius: 16px;
+    width: 100%; max-width: 520px; max-height: 90vh;
+    overflow-y: auto; padding: 2rem;
+    transform: translateY(20px); transition: transform 0.25s;
+    box-shadow: 0 20px 60px rgba(44,31,18,0.2);
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
+  .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 24px; color: var(--brown); }
+  .modal-close { background: none; border: none; font-size: 22px; color: var(--text-light); cursor: pointer; line-height: 1; padding: 2px; }
+  .modal-close:hover { color: var(--text); }
+
+  /* Steps indicator */
+  .steps { display: flex; align-items: center; margin-bottom: 1.5rem; }
+  .step-dot { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--sand-deep); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text-light); font-weight: 500; transition: all 0.25s; flex-shrink: 0; }
+  .step-dot.active { background: var(--brown); border-color: var(--brown); color: #F5EDD8; }
+  .step-dot.done { background: var(--avail-stroke); border-color: var(--avail-stroke); color: white; }
+  .step-line-seg { flex: 1; height: 1.5px; background: var(--sand-deep); margin: 0 6px; }
+  .step-name { font-size: 10px; color: var(--text-light); margin-top: 4px; white-space: nowrap; }
+  .steps-labels { display: flex; justify-content: space-between; margin-top: 4px; margin-bottom: 1.25rem; }
+  .step-label-item { font-size: 10px; color: var(--text-light); text-align: center; flex: 1; }
+  .step-label-item.active { color: var(--brown); font-weight: 500; }
+
+  /* Progress bar */
+  .progress-bar { height: 2px; background: var(--sand-dark); border-radius: 2px; margin-bottom: 1.5rem; }
+  .progress-fill { height: 100%; background: var(--brown); border-radius: 2px; transition: width 0.4s ease; }
+
+  /* Step panels */
+  .step-panel { display: none; }
+  .step-panel.visible { display: block; }
+
+  /* Resumen step */
+  .summary-card { background: var(--sand); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px; }
+  .summary-card-title { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-light); margin-bottom: 10px; }
+  .summary-row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--sand-deep); color: var(--text); }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .lbl { color: var(--text-mid); }
+  .hold-timer { display: flex; align-items: center; gap: 8px; background: var(--held-fill); border: 1px solid var(--held-stroke); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12px; color: var(--held-text); margin-bottom: 14px; }
+  .timer-val { font-weight: 500; font-size: 14px; }
+  .pago-highlight { background: #FFFDF5; border: 1px solid var(--held-stroke); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px; }
+  .pago-amount { font-family: 'Cormorant Garamond', serif; font-size: 36px; color: var(--brown); }
+  .pago-label { font-size: 11px; color: var(--text-mid); margin-bottom: 6px; }
+  .pago-detail { font-size: 11px; color: var(--text-light); margin-top: 6px; line-height: 1.5; }
+
+  /* Form step */
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 11px; color: var(--text-mid); margin-bottom: 5px; letter-spacing: 0.5px; }
+  .form-group input {
+    width: 100%; padding: 10px 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--sand-deep); background: var(--white);
+    color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.2s; outline: none;
+  }
+  .form-group input:focus { border-color: var(--brown); }
+  .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Pago step */
+  .pago-total-box { background: var(--sand); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .pago-total-label { font-size: 12px; color: var(--text-mid); }
+  .pago-total-amount { font-family: 'Cormorant Garamond', serif; font-size: 28px; color: var(--brown); }
+  .mp-btn {
+    width: 100%; padding: 14px; background: #009EE3; color: white;
+    border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 500;
+    cursor: pointer; transition: opacity 0.2s; margin-bottom: 10px;
+    font-family: 'DM Sans', sans-serif; letter-spacing: -0.3px;
+  }
+  .mp-btn:hover { opacity: 0.9; }
+  .mp-logo-text { font-weight: 800; letter-spacing: -1px; }
+  .separator { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+  .sep-line { flex: 1; height: 1px; background: var(--sand-dark); }
+  .sep-text { font-size: 11px; color: var(--text-light); }
+  .transfer-box { background: var(--sand); border-radius: var(--radius-sm); padding: 14px; font-size: 12px; color: var(--text-mid); line-height: 1.9; }
+  .transfer-box strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 13px; }
+  .sec-note { font-size: 10px; color: var(--text-light); text-align: center; margin-top: 10px; }
+
+  /* Confirmación */
+  .confirm-wrap { text-align: center; padding: 0.5rem 0; }
+  .confirm-circle {
+    width: 64px; height: 64px; border-radius: 50%; background: var(--avail-fill);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px; font-size: 28px; border: 2px solid var(--avail-stroke);
+  }
+  .confirm-title { font-family: 'Cormorant Garamond', serif; font-size: 28px; color: var(--brown); margin-bottom: 8px; }
+  .confirm-sub { font-size: 13px; color: var(--text-mid); line-height: 1.7; margin-bottom: 16px; }
+  .confirm-code-box { background: var(--sand); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 16px; }
+  .confirm-code-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-light); margin-bottom: 4px; }
+  .confirm-code-val { font-family: 'Cormorant Garamond', serif; font-size: 26px; color: var(--brown); letter-spacing: 1px; }
+  .confirm-items { text-align: left; font-size: 13px; color: var(--text-mid); line-height: 2; }
+
+  /* Nav buttons */
+  .btn-primary {
+    width: 100%; padding: 13px; background: var(--brown); color: #F5EDD8;
+    border: none; border-radius: var(--radius-sm); font-size: 14px;
+    font-family: 'DM Sans', sans-serif; font-weight: 500; cursor: pointer;
+    transition: opacity 0.2s; margin-top: 8px;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-back { background: none; border: none; color: var(--text-mid); font-size: 13px; cursor: pointer; padding: 6px 0; margin-bottom: 12px; display: flex; align-items: center; gap: 4px; font-family: 'DM Sans', sans-serif; }
+  .btn-back:hover { color: var(--text); }
+
+  /* ── ADMIN PANEL ─────────────────────────────────────────────── */
+  #adminView { display: none; }
+  .admin-header { background: var(--brown); color: #F5EDD8; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+  .admin-header h2 { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 400; }
+  .admin-back { background: rgba(255,255,255,0.15); border: none; color: #F5EDD8; padding: 6px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .admin-content { padding: 1.5rem 2rem; }
+  .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--white); border-radius: var(--radius); border: 1px solid var(--sand-dark); padding: 16px; }
+  .stat-label { font-size: 11px; color: var(--text-light); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-val { font-family: 'Cormorant Garamond', serif; font-size: 32px; color: var(--brown); }
+  .stat-sub { font-size: 11px; color: var(--text-mid); margin-top: 2px; }
+  .admin-table-wrap { background: var(--white); border-radius: var(--radius); border: 1px solid var(--sand-dark); overflow: hidden; }
+  .admin-table-header { padding: 14px 16px; border-bottom: 1px solid var(--sand-dark); display: flex; justify-content: space-between; align-items: center; }
+  .admin-table-header h3 { font-size: 14px; font-weight: 500; color: var(--brown); }
+  .export-btn { font-size: 12px; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--sand-deep); background: var(--white); color: var(--text-mid); cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .export-btn:hover { background: var(--sand); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { padding: 10px 16px; text-align: left; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-light); border-bottom: 1px solid var(--sand-dark); font-weight: 400; background: var(--sand); }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--sand); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--sand); }
+  .status-pill { display: inline-block; font-size: 10px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .sp-conf { background: var(--avail-fill); color: var(--avail-text); }
+  .sp-pend { background: var(--held-fill); color: var(--held-text); }
+  .sp-canc { background: var(--taken-fill); color: var(--taken-text); }
+
+  /* ── FOOTER ──────────────────────────────────────────────────── */
+  footer {
+    background: var(--brown); color: rgba(245,237,216,0.6);
+    padding: 2rem; text-align: center; font-size: 12px; line-height: 1.8; margin-top: 2rem;
+  }
+  footer strong { color: #F5EDD8; }
+
+  /* ── RESPONSIVE ──────────────────────────────────────────────── */
+  @media (max-width: 900px) {
+    .main-layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-left: none; border-top: 1px solid var(--sand-dark); }
+    .legend { display: none; }
+    header { padding: 0 1rem; }
+    .map-section { padding: 1rem; }
+    .admin-stats { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .hero { padding: 1.5rem 1rem 1rem; }
+    .controls { padding: 0.75rem 1rem; gap: 10px; }
+    .modal { padding: 1.5rem; }
+    .form-2col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ VISTA PRINCIPAL ══════════════ -->
+<div id="mainView">
+  <header>
+    <div class="logo">
+      <span class="logo-sup">Club de Mar</span>
+      <span class="logo-main">KOTA</span>
+    </div>
+    <div class="header-right">
+      <span class="season-badge">Verano 2026 · Pinamar</span>
+      <a class="admin-link" onclick="openAdmin()">Admin ↗</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>Reservá tu sombra</h1>
+    <p>Seleccioná el período, la fecha y elegí tu lugar en la playa. Disponibilidad en tiempo real.</p>
+  </div>
+
+  <div class="controls">
+    <span class="controls-label">Período</span>
+    <div class="period-group">
+      <button class="period-btn" onclick="setPeriod(this,'dia')">Día</button>
+      <button class="period-btn active" onclick="setPeriod(this,'semana')">Semana</button>
+      <button class="period-btn" onclick="setPeriod(this,'quincena')">Quincena</button>
+      <button class="period-btn" onclick="setPeriod(this,'mes')">Mes</button>
+    </div>
+    <input type="date" class="date-input" id="dateFrom" value="2026-01-10" onchange="refreshMap()">
+    <div class="legend">
+      <div class="legend-item"><div class="ldot" style="background:var(--avail-stroke)"></div> Disponible</div>
+      <div class="legend-item"><div class="ldot" style="background:var(--held-stroke)"></div> Reservado</div>
+      <div class="legend-item"><div class="ldot" style="background:var(--taken-stroke)"></div> Ocupado</div>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="map-section">
+      <div class="map-container">
+        <svg id="beachMap" viewBox="0 0 780 500" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="panel-empty" id="panelEmpty">
+        <div class="panel-empty-icon">☀️</div>
+        <div class="panel-empty-text">Seleccioná una<br>sombra para ver<br>detalles y precios</div>
+      </div>
+      <div class="panel-content" id="panelContent">
+        <div class="panel-type-badge" id="panelType"></div>
+        <div class="panel-title" id="panelTitle"></div>
+        <div class="panel-cap" id="panelCap"></div>
+        <div class="status-badge" id="panelStatus"></div>
+        <hr class="panel-divider">
+        <div class="panel-section-label">Incluye</div>
+        <ul class="includes-list" id="panelIncludes"></ul>
+        <hr class="panel-divider">
+        <div class="price-block">
+          <div class="price-period" id="pricePeriod"></div>
+          <div class="price-total" id="priceTotal"></div>
+          <div class="price-adelanto" id="priceAdelanto"></div>
+        </div>
+        <button class="reserve-btn" id="reserveBtn" onclick="openModal()"></button>
+        <div class="visa-note" id="visaNote"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <strong>KOTA Club de Mar</strong> · Pinamar, Argentina<br>
+    Consultas: <strong>+54 9 11 2712-9608</strong> · <strong>kotabeachclub@gmail.com</strong><br>
+    <span style="font-size:10px;opacity:0.5;margin-top:6px;display:block;">@kota.clubdemar · Verano 2026 · KOTA × B'Twins · Visa Supervielle</span>
+  </footer>
+</div>
+
+<!-- ═══════════════════════════════ MODAL RESERVA ════════════════ -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Reservar sombra</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+
+    <div class="steps" id="stepsBar">
+      <div class="step-dot active" id="sd1">1</div>
+      <div class="step-line-seg"></div>
+      <div class="step-dot" id="sd2">2</div>
+      <div class="step-line-seg"></div>
+      <div class="step-dot" id="sd3">3</div>
+      <div class="step-line-seg"></div>
+      <div class="step-dot" id="sd4">4</div>
+    </div>
+    <div class="steps-labels">
+      <div class="step-label-item active" id="sn1">Resumen</div>
+      <div class="step-label-item" id="sn2">Datos</div>
+      <div class="step-label-item" id="sn3">Pago</div>
+      <div class="step-label-item" id="sn4">Listo</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:25%"></div></div>
+
+    <!-- STEP 1: RESUMEN -->
+    <div class="step-panel visible" id="step1">
+      <div class="hold-timer">
+        ⏱ Tu sombra está reservada por <span class="timer-val" id="timerDisplay">12:00</span>
+      </div>
+      <div class="summary-card">
+        <div class="summary-card-title">Detalle de la reserva</div>
+        <div class="summary-row"><span class="lbl">Sombra</span><span id="s1name"></span></div>
+        <div class="summary-row"><span class="lbl">Tipo</span><span id="s1type"></span></div>
+        <div class="summary-row"><span class="lbl">Período</span><span id="s1period"></span></div>
+        <div class="summary-row"><span class="lbl">Fecha inicio</span><span id="s1date"></span></div>
+        <div class="summary-row"><span class="lbl">Capacidad</span><span id="s1cap"></span></div>
+      </div>
+      <div class="pago-highlight">
+        <div class="pago-label">Total del período</div>
+        <div class="pago-amount" id="s1total"></div>
+        <hr style="border:none;border-top:1px solid #e8d89a;margin:8px 0;">
+        <div class="pago-label">Adelanto hoy (20%)</div>
+        <div class="pago-amount" id="s1adelanto" style="color:var(--avail-text);font-size:28px;"></div>
+        <div class="pago-detail">El saldo se abona al llegar. Podés pagar en 12 cuotas sin interés con Visa Supervielle.</div>
+      </div>
+      <button class="btn-primary" onclick="goStep(2)">Continuar →</button>
+    </div>
+
+    <!-- STEP 2: DATOS -->
+    <div class="step-panel" id="step2">
+      <button class="btn-back" onclick="goStep(1)">← Volver</button>
+      <div class="form-group">
+        <label>Nombre completo</label>
+        <input type="text" id="fname" placeholder="Ej: María González">
+      </div>
+      <div class="form-2col">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="femail" placeholder="tu@mail.com">
+        </div>
+        <div class="form-group">
+          <label>Teléfono</label>
+          <input type="tel" id="ftel" placeholder="+54 9 11...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>DNI / CUIT</label>
+        <input type="text" id="fdni" placeholder="Ej: 30.123.456">
+      </div>
+      <div style="font-size:11px;color:var(--text-light);margin:8px 0 4px;line-height:1.6;">
+        Te enviamos la confirmación por email. KOTA puede contactarte si hay algún cambio.
+      </div>
+      <button class="btn-primary" onclick="goStep(3)">Ir al pago →</button>
+    </div>
+
+    <!-- STEP 3: PAGO -->
+    <div class="step-panel" id="step3">
+      <button class="btn-back" onclick="goStep(2)">← Volver</button>
+      <div class="pago-total-box">
+        <div>
+          <div class="pago-total-label">Total a pagar ahora</div>
+          <div style="font-size:11px;color:var(--text-light);">Adelanto 20% — saldo al llegar</div>
+        </div>
+        <div class="pago-total-amount" id="s3adelanto"></div>
+      </div>
+      <button class="mp-btn" onclick="goStep(4)">
+        <span class="mp-logo-text">mercadopago</span> — Tarjetas · Débito · Cuotas
+      </button>
+      <div class="separator">
+        <div class="sep-line"></div>
+        <span class="sep-text">o transferencia bancaria</span>
+        <div class="sep-line"></div>
+      </div>
+      <div class="transfer-box">
+        <strong>Tomate Aplastado SRL</strong>
+        Alias: <strong>KOTACLUBDEMAR</strong><br>
+        CBU: 0070368820000001747700<br>
+        CUIT: 30-71569194-5<br>
+        <span style="font-size:10px;color:var(--text-light);">Enviá el comprobante a kotabeachclub@gmail.com</span>
+      </div>
+      <div class="sec-note">🔒 Pago 100% seguro · Encriptado SSL</div>
+    </div>
+
+    <!-- STEP 4: CONFIRMACIÓN -->
+    <div class="step-panel" id="step4">
+      <div class="confirm-wrap">
+        <div class="confirm-circle">✓</div>
+        <div class="confirm-title">¡Reserva confirmada!</div>
+        <div class="confirm-sub">Tu sombra está reservada para esta temporada. Te enviamos todos los detalles por email.</div>
+        <div class="confirm-code-box">
+          <div class="confirm-code-label">Código de reserva</div>
+          <div class="confirm-code-val" id="confirmCode"></div>
+        </div>
+        <div class="confirm-items">
+          📧 Confirmación enviada a tu email<br>
+          💰 Adelanto acreditado correctamente<br>
+          🏖 Saldo se abona al llegar a KOTA<br>
+          📞 Te contactamos si hay novedades
+        </div>
+        <button class="btn-primary" style="margin-top:16px;" onclick="closeModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ PANEL ADMIN ══════════════════ -->
+<div id="adminView">
+  <div class="admin-header">
+    <h2>Panel Admin — KOTA</h2>
+    <button class="admin-back" onclick="closeAdmin()">← Volver al sitio</button>
+  </div>
+  <div class="admin-content">
+    <div class="admin-stats">
+      <div class="stat-card">
+        <div class="stat-label">Reservas totales</div>
+        <div class="stat-val">24</div>
+        <div class="stat-sub">Enero 2026</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Confirmadas</div>
+        <div class="stat-val" style="color:var(--avail-text)">18</div>
+        <div class="stat-sub">75% del total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pendientes</div>
+        <div class="stat-val" style="color:var(--held-text)">4</div>
+        <div class="stat-sub">Esperando pago</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Recaudado</div>
+        <div class="stat-val">$8.4M</div>
+        <div class="stat-sub">Adelantos cobrados</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sombras libres</div>
+        <div class="stat-val">18</div>
+        <div class="stat-sub">De 40 totales</div>
+      </div>
+    </div>
+    <div class="admin-table-wrap">
+      <div class="admin-table-header">
+        <h3>Reservas</h3>
+        <button class="export-btn" onclick="exportCSV()">Exportar CSV ↓</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="adminTable">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Sombra</th>
+              <th>Cliente</th>
+              <th>Período</th>
+              <th>Fecha</th>
+              <th>Total</th>
+              <th>Adelanto</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ───────────────────────────────────────────────────────────
+const PRICES = {
+  living: {dia:180000, semana:1190000, quincena:2250000, mes:4500000},
+  guarum: {dia:100000, semana:665000,  quincena:1260000, mes:2550000},
+  palapa: {dia:50000,  semana:332500,  quincena:630000,  mes:1275000}
+};
+const INCLUDES = {
+  living: ['Living premium con vista al mar','6 reposeras + mesa grande','20% dto en gastronomía','4 toallas + parking VIP'],
+  guarum: ['1 living con mesa + 4 sillas','2 reposeras + 1 parking','15% dto en desayunos y cenas','2 toallas + prioridad yoga gratuito'],
+  palapa: ['2 sillas + 2 reposeras + 1 sombrilla','15% dto en desayunos y cenas','Parking exclusivo 4x4']
+};
+const CAP = {living:'8 personas', guarum:'6 personas', palapa:'2 personas'};
+const TYPE_LABEL = {living:'Living', guarum:'Guarum', palapa:'Palapa'};
+const PERIOD_LABEL = {dia:'Día', semana:'Semana', quincena:'Quincena', mes:'Mes'};
+
+const SPOT_STATUS = {};
+function getStatus(id) {
+  if (SPOT_STATUS[id]) return SPOT_STATUS[id];
+  let h = 0;
+  for (let c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const r = h % 10;
+  SPOT_STATUS[id] = r < 6 ? 'avail' : r < 8 ? 'held' : 'taken';
+  return SPOT_STATUS[id];
+}
+
+const FM = {avail:'#D4EDD9', held:'#FFF3CD', taken:'#FFCDD2'};
+const SM = {avail:'#4A9B6F', held:'#C49A3C', taken:'#B85450'};
+const TM = {avail:'#1B5E20', held:'#7A5C10', taken:'#7A2020'};
+
+let currentPeriod = 'semana';
+let selectedId = null;
+const spotMeta = {};
+
+// ── MAP ────────────────────────────────────────────────────────────
+function buildMap() {
+  const svg = document.getElementById('beachMap');
+  let h = '';
+
+  // Background
+  h += `<rect width="780" height="500" fill="#F5EFE4"/>`;
+
+  // ── ACCESO/EDIFICIO ──────────────────────────────────────────────
+  h += `<text x="390" y="16" text-anchor="middle" font-size="8" fill="#B5A088" letter-spacing="4" font-family="Georgia,serif">ACCESO · RESTAURANTE · BAR</text>`;
+  // Pool orgánico
+  h += `<ellipse cx="170" cy="60" rx="62" ry="33" fill="none" stroke="#C4B0A0" stroke-width="1.2" stroke-dasharray="4,3"/>`;
+  h += `<text x="170" y="64" text-anchor="middle" font-size="9" fill="#B5A088" font-family="Georgia,serif">pool</text>`;
+  for (let i=0;i<3;i++) h += `<rect x="${152+i*17}" y="${54}" width="13" height="6" rx="2" fill="#DDD0BE" stroke="#C4B0A0" stroke-width="0.5"/>`;
+  // Edificio
+  h += `<rect x="275" y="22" width="460" height="56" rx="6" fill="#DDD5C6" stroke="#C4B0A0" stroke-width="1"/>`;
+  for (let i=0;i<14;i++) h += `<line x1="${285+i*18}" y1="22" x2="${285+i*18}" y2="78" stroke="#C8BBA8" stroke-width="0.5"/>`;
+  h += `<text x="505" y="54" text-anchor="middle" font-size="12" fill="#8C7A68" letter-spacing="1.5" font-family="Georgia,serif">KOTA Club de Mar</text>`;
+  h += `<line x1="15" y1="88" x2="765" y2="88" stroke="#C8B8A4" stroke-width="0.5"/>`;
+
+  // ── LIVINGS (8) ─────────────────────────────────────────────────
+  h += `<text x="390" y="104" text-anchor="middle" font-size="8" fill="#9A8878" letter-spacing="3" font-family="Georgia,serif">LIVINGS</text>`;
+  const lW=76, lH=52, lGap=8, lY=110, lStart=18;
+  for (let i=0;i<8;i++) {
+    const id = `L${i+1}`, x = lStart + i*(lW+lGap), st = getStatus(id);
+    spotMeta[id] = {type:'living', label:`Living ${i+1}`};
+    h += `<g class="spot-group" onclick="selectSpot('${id}')" style="cursor:pointer">`;
+    h += `<rect class="spot-rect" id="rect-${id}" x="${x}" y="${lY}" width="${lW}" height="${lH}" rx="6" fill="${FM[st]}" stroke="${SM[st]}" stroke-width="1.5"/>`;
+    // sofá
+    h += `<rect x="${x+6}" y="${lY+9}" width="${lW-12}" height="13" rx="3" fill="${SM[st]}" opacity="0.2"/>`;
+    // mesa
+    h += `<rect x="${x+lW/2-9}" y="${lY+27}" width="18" height="11" rx="2" fill="${SM[st]}" opacity="0.18"/>`;
+    // sillas
+    h += `<rect x="${x+5}" y="${lY+27}" width="12" height="13" rx="2" fill="${SM[st]}" opacity="0.18"/>`;
+    h += `<rect x="${x+lW-17}" y="${lY+27}" width="12" height="13" rx="2" fill="${SM[st]}" opacity="0.18"/>`;
+    h += `<text x="${x+lW/2}" y="${lY+lH+13}" text-anchor="middle" font-size="9.5" fill="${TM[st]}" font-weight="bold" font-family="DM Sans,sans-serif">${i+1}</text>`;
+    h += `</g>`;
+  }
+
+  // ── GUARUMS (20 — una fila) ──────────────────────────────────────
+  const gSepY = lY + lH + 26;
+  h += `<line x1="15" y1="${gSepY-8}" x2="765" y2="${gSepY-8}" stroke="#C8B8A4" stroke-width="0.5"/>`;
+  h += `<text x="390" y="${gSepY+6}" text-anchor="middle" font-size="8" fill="#9A8878" letter-spacing="3" font-family="Georgia,serif">GUARUMS</text>`;
+
+  // 20 guarums: (32+5)*20 - 5 = 735, start 22
+  const gW=32, gH=48, gGap=5, gY=gSepY+14, gStart=22;
+  for (let i=0;i<20;i++) {
+    const id = `G${i+1}`, x = gStart + i*(gW+gGap), st = getStatus(id);
+    spotMeta[id] = {type:'guarum', label:`Guarum ${i+1}`};
+    h += `<g class="spot-group" onclick="selectSpot('${id}')" style="cursor:pointer">`;
+    h += `<rect class="spot-rect" id="rect-${id}" x="${x}" y="${gY}" width="${gW}" height="${gH}" rx="4" fill="${FM[st]}" stroke="${SM[st]}" stroke-width="1.5"/>`;
+    // barra pergola
+    h += `<rect x="${x+3}" y="${gY+2}" width="${gW-6}" height="4" rx="2" fill="${SM[st]}" opacity="0.28"/>`;
+    // postes
+    h += `<line x1="${x+5}" y1="${gY+2}" x2="${x+5}" y2="${gY+48}" stroke="${SM[st]}" stroke-width="0.7" opacity="0.25"/>`;
+    h += `<line x1="${x+gW-5}" y1="${gY+2}" x2="${x+gW-5}" y2="${gY+48}" stroke="${SM[st]}" stroke-width="0.7" opacity="0.25"/>`;
+    // 2 reposeras
+    h += `<rect x="${x+4}" y="${gY+10}" width="${gW-8}" height="10" rx="2" fill="${SM[st]}" opacity="0.2"/>`;
+    h += `<rect x="${x+4}" y="${gY+25}" width="${gW-8}" height="10" rx="2" fill="${SM[st]}" opacity="0.2"/>`;
+    h += `<text x="${x+gW/2}" y="${gY+gH+12}" text-anchor="middle" font-size="8" fill="${TM[st]}" font-family="DM Sans,sans-serif">${i+1}</text>`;
+    h += `</g>`;
+  }
+
+  // ── PALAPAS (12) ────────────────────────────────────────────────
+  const pSepY = gY + gH + 26;
+  h += `<line x1="15" y1="${pSepY-8}" x2="765" y2="${pSepY-8}" stroke="#C8B8A4" stroke-width="0.5"/>`;
+  h += `<text x="390" y="${pSepY+6}" text-anchor="middle" font-size="8" fill="#9A8878" letter-spacing="3" font-family="Georgia,serif">PALAPAS</text>`;
+
+  // 12 palapas: (54+12)*12 - 12 = 780, fit exactly with start 6
+  const pW=54, pGap=10, pY=pSepY+14, pStart=12;
+  for (let i=0;i<12;i++) {
+    const id = `P${i+1}`, cx = pStart + pW/2 + i*(pW+pGap), st = getStatus(id);
+    spotMeta[id] = {type:'palapa', label:`Palapa ${i+1}`};
+    h += `<g class="spot-group" onclick="selectSpot('${id}')" style="cursor:pointer">`;
+    // sombra del paraguas (elipse base clicable)
+    h += `<ellipse class="spot-ellipse" id="rect-${id}" cx="${cx}" cy="${pY+11}" rx="23" ry="12" fill="${FM[st]}" stroke="${SM[st]}" stroke-width="1.5"/>`;
+    // flecos
+    for (let f=0;f<8;f++) {
+      const a = (-70+f*20)*Math.PI/180;
+      h += `<line x1="${cx+Math.cos(a)*16}" y1="${pY+11+Math.sin(a)*9}" x2="${cx+Math.cos(a)*25}" y2="${pY+11+Math.sin(a)*13}" stroke="${SM[st]}" stroke-width="0.9" opacity="0.7"/>`;
+    }
+    // palo
+    h += `<line x1="${cx}" y1="${pY+11}" x2="${cx}" y2="${pY+38}" stroke="${SM[st]}" stroke-width="1.5"/>`;
+    // 2 sillas
+    h += `<rect x="${cx-17}" y="${pY+28}" width="14" height="10" rx="2" fill="${FM[st]}" stroke="${SM[st]}" stroke-width="1"/>`;
+    h += `<rect x="${cx+3}" y="${pY+28}" width="14" height="10" rx="2" fill="${FM[st]}" stroke="${SM[st]}" stroke-width="1"/>`;
+    h += `<text x="${cx}" y="${pY+52}" text-anchor="middle" font-size="8.5" fill="${TM[st]}" font-family="DM Sans,sans-serif">${i+1}</text>`;
+    h += `</g>`;
+  }
+
+  // ── MAR ─────────────────────────────────────────────────────────
+  const seaY = pY + 56;
+  h += `<rect x="0" y="${seaY}" width="780" height="${500-seaY}" fill="#A8C8DC" opacity="0.4"/>`;
+  for (let w=0;w<3;w++) {
+    const wy = seaY+14+w*20;
+    let wp = `M 0 ${wy}`;
+    for (let x=0;x<=780;x+=90) wp += ` Q ${x+45} ${wy-11} ${x+90} ${wy}`;
+    h += `<path d="${wp}" fill="none" stroke="#6CA8C0" stroke-width="1.2" opacity="${0.5-w*0.1}"/>`;
+  }
+  h += `<text x="390" y="${seaY+60}" text-anchor="middle" font-size="8.5" fill="#4A88A8" letter-spacing="6" font-family="Georgia,serif">~ ~ ~ M A R ~ ~ ~</text>`;
+
+  svg.innerHTML = h;
+}
+
+// ── INTERACCIÓN MAPA ──────────────────────────────────────────────
+function selectSpot(id) {
+  // Deselect previous
+  document.querySelectorAll('.spot-rect, .spot-ellipse').forEach(el => {
+    const sid = el.id.replace('rect-', '');
+    const st = getStatus(sid);
+    el.setAttribute('fill', FM[st]);
+    el.setAttribute('stroke', SM[st]);
+    el.setAttribute('stroke-width', '1.5');
+  });
+  // Select new
+  const el = document.getElementById('rect-' + id);
+  if (el) { el.setAttribute('stroke', '#3C2A1A'); el.setAttribute('stroke-width', '3'); }
+  selectedId = id;
+  updatePanel();
+}
+
+function updatePanel() {
+  if (!selectedId) return;
+  const meta = spotMeta[selectedId];
+  const st = getStatus(selectedId);
+  const pr = PRICES[meta.type][currentPeriod];
+  const adel = Math.round(pr * 0.2);
+
+  document.getElementById('panelEmpty').style.display = 'none';
+  document.getElementById('panelContent').style.display = 'block';
+  document.getElementById('panelType').textContent = TYPE_LABEL[meta.type];
+  document.getElementById('panelTitle').textContent = meta.label;
+  document.getElementById('panelCap').textContent = CAP[meta.type];
+
+  const stEl = document.getElementById('panelStatus');
+  const stLabels = {avail:'Disponible', held:'Reservado', taken:'Ocupado'};
+  stEl.textContent = stLabels[st];
+  stEl.className = 'status-badge';
+  stEl.style.cssText = st==='avail'
+    ? 'background:var(--avail-fill);color:var(--avail-text);'
+    : st==='held'
+    ? 'background:var(--held-fill);color:var(--held-text);'
+    : 'background:var(--taken-fill);color:var(--taken-text);';
+
+  document.getElementById('panelIncludes').innerHTML =
+    INCLUDES[meta.type].map(i => `<li>${i}</li>`).join('');
+
+  const pl = {dia:'Día',semana:'Semana',quincena:'Quincena',mes:'Mes — Enero 2026'};
+  document.getElementById('pricePeriod').textContent = pl[currentPeriod];
+  document.getElementById('priceTotal').textContent = fmt(pr);
+  document.getElementById('priceAdelanto').innerHTML = `Adelanto hoy (20%): <strong>${fmt(adel)}</strong>`;
+
+  const btn = document.getElementById('reserveBtn');
+  if (st === 'avail') {
+    btn.textContent = `Reservar — ${fmt(adel)}`;
+    btn.disabled = false;
+  } else if (st === 'held') {
+    btn.textContent = 'En espera de confirmación';
+    btn.disabled = true;
+  } else {
+    btn.textContent = 'No disponible';
+    btn.disabled = true;
+  }
+
+  document.getElementById('visaNote').textContent =
+    st === 'avail' ? '12 cuotas sin interés con Visa Supervielle' : '';
+}
+
+// ── PERIODO ───────────────────────────────────────────────────────
+function setPeriod(btn, p) {
+  currentPeriod = p;
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (selectedId) updatePanel();
+}
+
+function refreshMap() { /* con backend: recargar disponibilidad por fecha */ }
+
+// ── MODAL ─────────────────────────────────────────────────────────
+let timerInterval = null;
+let timerSec = 720;
+
+function openModal() {
+  if (!selectedId) return;
+  const meta = spotMeta[selectedId];
+  const pr = PRICES[meta.type][currentPeriod];
+  const adel = Math.round(pr * 0.2);
+  const date = document.getElementById('dateFrom').value;
+  const dateStr = new Date(date + 'T12:00:00').toLocaleDateString('es-AR', {day:'2-digit',month:'short',year:'numeric'});
+
+  document.getElementById('modalTitle').textContent = `Reservar ${meta.label}`;
+  document.getElementById('s1name').textContent = meta.label;
+  document.getElementById('s1type').textContent = TYPE_LABEL[meta.type];
+  document.getElementById('s1period').textContent = PERIOD_LABEL[currentPeriod];
+  document.getElementById('s1date').textContent = dateStr;
+  document.getElementById('s1cap').textContent = CAP[meta.type];
+  document.getElementById('s1total').textContent = fmt(pr);
+  document.getElementById('s1adelanto').textContent = fmt(adel);
+  document.getElementById('s3adelanto').textContent = fmt(adel);
+
+  goStep(1);
+  document.getElementById('modalOverlay').classList.add('open');
+  startTimer();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  stopTimer();
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+function startTimer() {
+  stopTimer();
+  timerSec = 720;
+  timerInterval = setInterval(() => {
+    timerSec--;
+    const m = Math.floor(timerSec/60), s = timerSec%60;
+    const el = document.getElementById('timerDisplay');
+    if (el) el.textContent = m+':'+(s<10?'0':'')+s;
+    if (timerSec <= 0) stopTimer();
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function goStep(n) {
+  for (let i=1;i<=4;i++) {
+    document.getElementById('step'+i).classList.toggle('visible', i===n);
+    const dot = document.getElementById('sd'+i);
+    const name = document.getElementById('sn'+i);
+    if (i < n) { dot.className='step-dot done'; dot.textContent='✓'; name.className='step-label-item'; }
+    else if (i === n) { dot.className='step-dot active'; dot.textContent=i; name.className='step-label-item active'; }
+    else { dot.className='step-dot'; dot.textContent=i; name.className='step-label-item'; }
+  }
+  document.getElementById('progressFill').style.width = (n*25)+'%';
+  if (n===4) {
+    stopTimer();
+    SPOT_STATUS[selectedId] = 'taken';
+    selectSpot(selectedId);
+    const code = '#KOTA-'+selectedId+'-'+currentPeriod.slice(0,3).toUpperCase()+'-ENE26';
+    document.getElementById('confirmCode').textContent = code;
+  }
+}
+
+// ── ADMIN ─────────────────────────────────────────────────────────
+const MOCK_RESERVAS = [
+  {code:'#KOTA-G3-SEM-ENE26', spot:'Guarum 3', client:'Santiago Pérez', period:'Semana', date:'10 Ene', total:'$665.000', adelanto:'$133.000', status:'conf'},
+  {code:'#KOTA-P7-QUI-ENE26', spot:'Palapa 7', client:'Lucía Rodríguez', period:'Quincena', date:'01 Ene', total:'$630.000', adelanto:'$126.000', status:'conf'},
+  {code:'#KOTA-L2-MES-ENE26', spot:'Living 2', client:'Martín García', period:'Mes', date:'01 Ene', total:'$4.500.000', adelanto:'$900.000', status:'conf'},
+  {code:'#KOTA-G11-DIA-ENE26', spot:'Guarum 11', client:'Ana Fernández', period:'Día', date:'15 Ene', total:'$100.000', adelanto:'$20.000', status:'pend'},
+  {code:'#KOTA-P2-SEM-ENE26', spot:'Palapa 2', client:'Diego López', period:'Semana', date:'17 Ene', total:'$332.500', adelanto:'$66.500', status:'conf'},
+  {code:'#KOTA-G8-QUI-ENE26', spot:'Guarum 8', client:'Valentina Torres', period:'Quincena', date:'01 Ene', total:'$1.260.000', adelanto:'$252.000', status:'pend'},
+  {code:'#KOTA-L5-SEM-ENE26', spot:'Living 5', client:'Javier Martín', period:'Semana', date:'10 Ene', total:'$1.190.000', adelanto:'$238.000', status:'conf'},
+  {code:'#KOTA-P9-MES-ENE26', spot:'Palapa 9', client:'Carolina Silva', period:'Mes', date:'01 Ene', total:'$1.275.000', adelanto:'$255.000', status:'canc'},
+];
+
+function openAdmin() {
+  const pwd = prompt('Clave de acceso:');
+  if (pwd !== 'kota2026') { if(pwd!==null) alert('Clave incorrecta'); return; }
+  document.getElementById('mainView').style.display = 'none';
+  document.getElementById('adminView').style.display = 'block';
+  renderAdminTable();
+}
+
+function closeAdmin() {
+  document.getElementById('adminView').style.display = 'none';
+  document.getElementById('mainView').style.display = 'block';
+}
+
+function renderAdminTable() {
+  const statusLabel = {conf:'Confirmado', pend:'Pendiente', canc:'Cancelado'};
+  document.getElementById('adminTableBody').innerHTML = MOCK_RESERVAS.map(r => `
+    <tr>
+      <td style="font-family:monospace;font-size:11px;color:var(--text-mid)">${r.code}</td>
+      <td><strong>${r.spot}</strong></td>
+      <td>${r.client}</td>
+      <td>${r.period}</td>
+      <td>${r.date}</td>
+      <td>${r.total}</td>
+      <td style="color:var(--avail-text);font-weight:500">${r.adelanto}</td>
+      <td><span class="status-pill sp-${r.status}">${statusLabel[r.status]}</span></td>
+    </tr>
+  `).join('');
+}
+
+function exportCSV() {
+  const rows = [['Código','Sombra','Cliente','Período','Fecha','Total','Adelanto','Estado']];
+  MOCK_RESERVAS.forEach(r => rows.push([r.code,r.spot,r.client,r.period,r.date,r.total,r.adelanto,r.status]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download = 'kota-reservas-enero2026.csv';
+  a.click();
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────
+function fmt(n) { return '$'+n.toLocaleString('es-AR'); }
+
+// ── INIT ──────────────────────────────────────────────────────────
+buildMap();
+</script>
+</body>
+</html>
